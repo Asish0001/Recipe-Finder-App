@@ -35,6 +35,21 @@
 ###  Installation
 
 ```bash
-git clone https://github.com/Asish0001/whats-in-my-kitchen.git
-cd whats-in-my-kitchen
-pip install flask requests python-dotenv
+git clone https://github.com/Asish0001/Recipe-Finder-App.git
+cd Recipe-Finder-App
+pip install -r requirements.txt
+```
+
+### Configuration
+
+The app reads its keys from a `.env` file, which Git ignores.
+
+1. Copy `.env.example` to `.env`.
+2. Set `SPOONACULAR_API_KEY` to your key from the Spoonacular console.
+3. Set `FLASK_SECRET_KEY` to a random value: `python -c "import secrets; print(secrets.token_hex(32))"`
+
+### Run
+
+```bash
+python app.py
+```
