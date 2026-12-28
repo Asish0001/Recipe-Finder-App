@@ -2,11 +2,20 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, s
 import json
 import os
 import requests
+from dotenv import load_dotenv
+
+load_dotenv() #read settings from the .env file, if there is one
+
+def require_env(name):
+    value = os.environ.get(name, '').strip()
+    if not value or value.startswith('replace-with-'): #placeholders from .env.example don't count
+        raise RuntimeError(f'{name} is not set. Copy .env.example to .env and fill it in.')
+    return value
 
 app = Flask(__name__)
 DATA_FILE = 'data.json'
-app.secret_key = 'recipeFinder'
-SPOONACULAR_API_KEY = 'Your_API_Key'
+app.secret_key = require_env('FLASK_SECRET_KEY')
+API_HEADERS = {'x-api-key' : require_env('SPOONACULAR_API_KEY')} #sent as a header so the key never appears in a URL
 
 @app.route('/')
 def home():
@@ -27,8 +36,7 @@ def find_recipes():
     api_url = 'https://api.spoonacular.com/recipes/findByIngredients'
     params = {
         'ingredients' : ','.join(user_ingredients),
-        'number' : 5, 
-        'apiKey' : SPOONACULAR_API_KEY
+        'number' : 5
     }
     #debug
     print("Sending API request with params:", params)
@@ -36,7 +44,7 @@ def find_recipes():
 
 
     #Make the API request
-    response = requests.get(api_url, params=params)
+    response = requests.get(api_url, params=params, headers=API_HEADERS)
     #debugs
     print("API status code:", response.status_code)
     print("Raw response:", response.text)
@@ -49,8 +57,7 @@ def find_recipes():
         for item in basic_results:
             recipe_id = item['id']
             detail_url = f'https://api.spoonacular.com/recipes/{recipe_id}/information'
-            detail_params = {'apiKey' : SPOONACULAR_API_KEY}
-            detail_resp = requests.get(detail_url, params=detail_params)
+            detail_resp = requests.get(detail_url, headers=API_HEADERS)
 
             if detail_resp.status_code == 200:
                 data = detail_resp.json()
@@ -69,5 +76,5 @@ def find_recipes():
         return "API request failed.", 500 #debug
  
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
 
